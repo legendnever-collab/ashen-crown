@@ -70,14 +70,32 @@ function guardPlan(s,u,reachable){const lead=findUnit(s,LEADERS[u.faction]),foes
   for(const t of foes){const r=distance({x,y},t);if(r<u.range[0]||r>u.range[1])continue;const f=strikeStats(s,{...u,x,y},t),score=f.damage+(t.hp<=f.damage?30:0)+(t.masked&&lead&&distance(t,lead)<=2?20:0)-c*.3;if(!best||score>best.score)best={x,y,target:t.id,score,reason:`지도자 호위 · ${t.name} 공격`};}}
  if(best)return best;let dest={x:u.x,y:u.y,score:Infinity};for(const [k,c] of reachable){const [x,y]=k.split(',').map(Number),d=Math.abs(distance({x,y},goal)-1)+c*.01-(goal!==lead?y*.1:0);if(d<dest.score)dest={x,y,score:d};}
  return {x:dest.x,y:dest.y,target:null,reason:'지도자 곁 호위'};}
+export function summitBrief(s){
+ const route=s.screen==='battle'?s.missionState?.highland:s.campaign.flags?.mission_13_baldrick;
+ if(route==='halted')return `고원에서 발드릭을 설득했다. 현재 신뢰로는 ${FACTIONS[betrayer({...s.campaign})].name}의 호위가 돌아선다.`;
+ if(route==='broken')return '고원에서 사자 대형을 격파했다. 첫 습격대 증원이 2턴에서 3턴으로 늦어진다.';
+ if(route==='held')return '고원의 야영지를 지켰다. 2턴에 생존한 지도자들이 HP를 4씩 회복한다.';
+ return '';
+}
 export const M14={
+ onBattleStart(s){
+  const route=s.campaign.flags?.mission_13_baldrick;
+  if(['halted','held','broken'].includes(route))s.missionState.highland=route;
+  const note=summitBrief(s);
+  if(note)s.log.push(note);
+ },
  init(s){s.missionState={waves:[],betrayer:null,arrived:[]};if(!s.practice)ensureTrust(s.campaign);},
  clearLabel:'세 지도자 호위',
  validState(m){return !!m&&typeof m==='object'&&Array.isArray(m.waves)&&m.waves.every(n=>Number.isInteger(n)&&n>0)&&(m.betrayer===null||!!FACTIONS[m.betrayer])&&Array.isArray(m.arrived)&&m.arrived.every(id=>Object.values(LEADERS).includes(id));},
  status(s){const m=missionOf(s),st=s.missionState,b=st.betrayer;const row=id=>{const l=findUnit(s,id);return `${l.name.split(' · ')[0]} ${l.faction===b?'이탈':l.rescued?'도착':l.hp<=0?'쓰러짐':`HP ${Math.round(100*l.hp/l.maxHP)}%`}`;};
-  return `${Object.values(LEADERS).map(row).join(' · ')}${b?'':` · 배신 TURN ${m.betrayTurn}`} · ${Math.max(0,m.turnLimit+1-s.turn)}턴 남음`;},
+  return `${s.turn<=3&&summitBrief(s)?summitBrief(s)+' · ':''}${Object.values(LEADERS).map(row).join(' · ')}${b?'':` · 배신 TURN ${m.betrayTurn}`} · ${Math.max(0,m.turnLimit+1-s.turn)}턴 남음`;},
  optional(s){const f=s.campaign.flags;return `배신한 깃발: ${FACTIONS[f.mission_14_betrayer||s.missionState?.betrayer]?.name||'—'} · 출구 도착 ${f.mission_14_arrived??arrived14(s)}/2`;},
- onTurnStart(s){const m=missionOf(s);act2Waves(s);if(s.turn===m.betrayTurn)turnCoat(s);},
+ onTurnStart(s){const m=missionOf(s),st=s.missionState;
+  if(s.turn===2&&st.highland==='held'&&!st.waves.includes(2)){
+   for(const leader of leaders14(s).filter(alive))leader.hp=Math.min(leader.maxHP,leader.hp+4);
+   s.log.push('야영지의 구호대가 지도자들을 치료했다.');
+  }
+  act2Waves(s,st.highland==='broken'?1:0);if(s.turn===m.betrayTurn)turnCoat(s);},
  beforeEnemyPhase(){},
  // Masked raiders hunt the leaders first (the ledger cord's men; no faction).
  planEnemy(s,u,reachable){if(!u.masked)return null;const marks=leaders14(s).filter(l=>alive(l)&&l.team==='allied');if(!marks.length)return null;let best=null;
