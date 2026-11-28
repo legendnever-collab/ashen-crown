@@ -1,4 +1,7 @@
-# Ashen Crown v2.8.0 RC — 첫 턴과 작전 선택
+# Ashen Crown v2.9.0 RC — 모바일 음악과 전투 준비
+
+휴대폰에서는 첫 탭 뒤 내장 연주를 시작합니다. 음악 / 효과음의 **호환 재생**에서 합성 연주와 전환할 수 있습니다. 배치 화면에서 적 레벨과 고원 작전 결과를 확인하고, 이동 확정 전에 일기토 상대를 볼 수 있습니다. [플레이 검증](releases/Ashen_Crown_v2.9.0_Test_Report.md)
+
 The full four-act, 30-mission campaign (v1.0.0) on the v2.0 battle system (eight classes, six stats, big maps for all 30 missions), with taverns and hires, the world map, small villages, duels in their own window (v2.1–v2.2), AVIF paintings under a size budget (v2.2.1) 어려움 re-measured (v2.3.0) the ACT II villages with the rescued 군나르 (v2.3.1) the first four ACT III big maps (v2.4.0) and the rest with the ACT III villages and the rescued 마렌 (v2.4.1).
 
 **v2.8.0 RC** · Play the HTML from the **Ashen-Crown-v2.8.0-RC** artifact in [Draft PR #47 checks](https://github.com/legendnever-collab/ashen-crown/pull/47/checks). [RC play records and QA](releases/Ashen_Crown_v2.8.0_Test_Report.md).

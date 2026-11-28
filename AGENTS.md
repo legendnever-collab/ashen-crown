@@ -18,6 +18,10 @@
 
 
 
+## v2.9.0 RC
+
+Use the v2.9.0 test report, npm run test:v290 and npm run test:audio-mute for the music and deployment review. The save format is schema 28.
+
 ## v2.8.0 RC · first turn and operations
 
 Stacked on feature/v2.7.1. See [RC QA](releases/Ashen_Crown_v2.8.0_Test_Report.md). Play review precedes any merge.

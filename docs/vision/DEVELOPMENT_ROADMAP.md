@@ -1,5 +1,7 @@
 # Development Roadmap
 
+v2.9.0 RC implements the v2.8.0 follow-ups and mobile music recovery. [Scope](../v2.9.0/DESIGN.md).
+
 v2.8.0 RC delivers M01 opening decisions and M06 operations. Follow-up order: enemy scaling and equipment choices, M13→M14 consequences, duel warnings.
 
 APPROVED_DIRECTION, 2026-10-14 user v0.3 Master Task. Story CANON과 실제 구현 상태를 구분한다.

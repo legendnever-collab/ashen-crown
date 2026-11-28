@@ -5,7 +5,7 @@ import {launchTestBrowser} from './browser-helper.mjs';
 import {drainStory} from './story-helper.mjs';
 import {newGame} from '../src/core/game.js';
 import {serialize} from '../src/persistence/save-manager.js';
-import {restoreText} from './arena-helper.mjs';
+import {restoreText,legacyArena,fitMap} from './arena-helper.mjs';
 
 const url=pathToFileURL(path.resolve(process.env.AUDIO_TEST_HTML||'build/Ashen_Crown.html')).href;
 const b=await launchTestBrowser({headless:true,args:['--no-sandbox','--autoplay-policy=user-gesture-required']});
@@ -55,7 +55,7 @@ try{
  await p.locator('#audio-paused').tap();assert.ok(await peak()>.01);
  await p.locator('#audio-muted').tap();await p.waitForTimeout(250);assert.equal(await peak(),0);
  await p.locator('#audio-muted').tap();assert.ok(await peak()>.01);
- await tap('close-modal');await tap('menu');await tap('inventory');
+ await tap('close-modal');await tap('menu');await p.locator('#modal-root [data-do="inventory"]').tap();
  await p.locator('[data-do="gear-compare"]').first().tap();
  assert.match(await p.locator('#modal-root').innerText(),/기본 공격 1회 명중 시/);
  await tap('close-modal');await tap('warroom');await drainStory(p);await tap('deploy');await drainStory(p);
@@ -70,6 +70,20 @@ try{
  const s=newGame(47,campaign,14);s.screen='deployment';
  await restoreText(p,serialize(s),true);
  assert.ok((await p.locator('.dock-context').innerText()).includes('3턴으로 늦어진다'));
+ await restoreText(p,legacyArena({boss:[7,8],lia:[4,9]}),true);
+ await fitMap(p,true);
+ async function tile(x,y){
+  const pt=await p.evaluate(([x,y])=>{
+   const c=AshenCrown.tileCenter(x,y),r=document.querySelector('#battle-map').getBoundingClientRect();
+   return {x:r.x+c.x,y:r.y+c.y};
+  },[x,y]);await p.touchscreen.tap(pt.x,pt.y);
+ }
+ await tile(5,8);await tap('mode','move');await tile(6,8);
+ const warning=p.locator('#unit-popover .move-confirm');
+ await warning.waitFor();assert.match(await warning.innerText(),/일기토 예고/);
+ await tap('cancel-move');
+ assert.equal(await p.evaluate(()=>!!AshenCrown.snapshot().duel),false);
+ console.log('mobile gear comparison, M14 deployment, M01 duel warning and cancellation passed');
  assert.deepEqual(errors,[]);await ctx.close();
  }
 }finally{await b.close();}
