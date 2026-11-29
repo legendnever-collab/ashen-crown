@@ -46,7 +46,7 @@ const M06_V270={zoneArea:[5,14,16,20],safe:[6,0,15,2],gateGoal:{x:10,y:3},escort
   {trigger:'phase3',unlessBeacon:true,story:'6:garrison',units:[unit270('g1','관문 수비대','bandit',8,0,{hp:30,atk:14,def:6,spd:5}),unit270('g2','관문 수비대','bandit',13,0,{hp:30,atk:14,def:6,spd:5})]}],
  deploy:[[10,17],[11,17],[8,16],[13,16],[10,18],[11,18],[8,18],[13,18],[9,19],[12,19],[7,17],[14,17]],
  objective:'피난민 호위 → 봉인석 2개 해제(TURN 11 종료 전) → 봉쇄 집행관 격파 또는 생존 장수 전원 북쪽 관문 너머로 철수',
- brief:'불타는 마을의 남쪽에서 시작합니다. 북쪽 성벽의 관문이 탈출구입니다. 장수가 인접한 피난민은 매 턴 관문 쪽으로 3칸 이동합니다(HP 절반 이하는 세인의 치유가 필요). 피난민 머리 위에 지금 상태가 보입니다. 피난민 2명 통과 또는 TURN 5에 2단계: 관문 앞 봉인석에 인접해 해제(리아 1회, 다른 장수 2회 누적). 2단계가 되면 남쪽 길로 추격대가 피난민 뒤를 노립니다. 서쪽 레버는 측면 관문을 엽니다. 동쪽 산 위 봉화를 부수면 3단계 증원이 오지 않습니다.'};
+ brief:'불타는 마을의 남쪽에서 시작합니다. 북쪽 성벽의 관문이 탈출구입니다. 장수가 인접한 피난민은 매 턴 관문 쪽으로 3칸 이동합니다(HP 절반 이하는 세인의 치유가 필요). 피난민 머리 위에 지금 상태가 보입니다. 피난민 2명 통과 또는 TURN 5에 2단계: 관문 앞 봉인석에 인접해 해제(리아 1회, 다른 장수 2회 누적). 2단계가 되면 남쪽 길로 추격대가 피난민 뒤를 노립니다. 서쪽 레버는 측면 관문을 엽니다. 동쪽 산 위 봉화를 봉인석 둘을 다 풀기(3단계) 전에 부수면 관문 수비대 증원이 오지 않습니다.'};
 export function applyV270(MISSIONS){const m=MISSIONS[6],d=M06_V270,rows=ROWS270_M06;
  m.map=rows.map(r=>r.split(''));m.width=rows[0].length;m.height=rows.length;
  m.layers={terrain:m.map,collision:m.map.map(r=>r.map(t=>['x','w'].includes(t))),buildings:[],objects:[],actors:'units',effects:'feedback',events:'narrative'};

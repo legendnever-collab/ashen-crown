@@ -16,6 +16,7 @@ import {refugeeState,REFUGEE_STATE_KO} from '../core/mission-rules.js';
 import {pulseCells21,pulseRing21} from '../core/mission-rules-v093.js';
 import {ashRows24,gateClosed24} from '../core/mission-rules-v0100.js';
 import {drawProp,wardTreeProp} from './prop-art.js';
+import {battleGround} from './hd-art.js';
 import {hdGround,drawHDGround,drawHDObject,hdObjectKey,hdLayerBuildings,hdCovered,hdCastFor,drawHDFigure,hdDirection,HD_K,paintedSheet,hasSpriteSheet} from './hd-world.js';
 const rect=pixel;
 export class BattleRenderer{
@@ -43,7 +44,7 @@ export class BattleRenderer{
  diagnostics(now=performance.now()){return {motion:[...this.motion].map(([id,m])=>({id,...motionAt(m.path,now-m.start,m.movement,m.speed)})),active:this.effects.filter(e=>now>=e.start&&now<e.start+e.duration).map(e=>({type:e.type,kind:e.kind,phase:e.kind?effectPhase(e,now):'feedback',id:e.id,target:e.target})),lastWalk:this.lastWalk||null,lastPresentation:this.lastPresentation||[],lastFlourish:this.lastFlourish||[],rangeStyle:RANGE_STYLE};}
  tick(now){this.draw(now);requestAnimationFrame(this.tick);}
  draw(now){const c=this.ctx,s=this.getState(),ui=this.getUI();if(!s||!['battle','deployment','result','title'].includes(s.screen))return;const {width:WIDTH,height:HEIGHT}=missionOf(s);c.setTransform(this.dpr,0,0,this.dpr,0,0);c.clearRect(0,0,this.w,this.h);rect(c,'#172b2b',0,0,this.w,this.h);
-  if(this.mapId!==s.missionId){this.mapId=s.missionId;const m=missionOf(s),map=m.id===3?m.map.map(r=>r.map(t=>t==='x'?'w':t)):m.map;this.hd=hdGround('m'+m.id,map,map.some(r=>r.includes('o'))?'city':map.some(r=>r.includes('k'))?'fortress':map.some(r=>r.includes('n'))?'snow':'');this.hdCovered=hdCovered(m.layers.buildings);this.facing=new Map();this.lastPos=new Map();}
+  if(this.mapId!==s.missionId){this.mapId=s.missionId;const m=missionOf(s),{map,theme}=battleGround(m);this.hd=hdGround('m'+m.id,map,theme);this.hdCovered=hdCovered(m.layers.buildings);this.facing=new Map();this.lastPos=new Map();}
   const actor=s.screen==='battle'&&s.phase==='enemy'?s.units.find(u=>u.id===s.enemyQueue?.[Math.max(0,(s.enemyIndex||0)-1)]&&u.hp>0):null,follow=actor||ui.pendingMove||s.units.find(u=>u.id===ui.selected); /* v2.0.0 (§2.3): the camera follows the enemy on the move */if(this.mapCamera.key!==String(s.missionId)){this.mapCamera.layout(this.w,this.h,WIDTH,HEIGHT,{key:String(s.missionId),follow});}this.mapCamera.zoom=this.zoom;this.mapCamera.offset={...this.pan};const camera=this.mapCamera.layout(this.w,this.h,WIDTH,HEIGHT,{key:String(s.missionId),follow});this.camera=camera;const {x,y,scale}=camera;c.translate(x,y);c.scale(scale,scale);c.imageSmoothingEnabled=false;
   drawHDGround(c,this.hd);
   const selected=s.units.find(u=>u.id===ui.selected),deploy=s.screen==='deployment';

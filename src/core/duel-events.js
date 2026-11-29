@@ -8,11 +8,24 @@ import {enqueueStory} from './narrative.js';
 import {missionOf} from '../data/missions.js';
 
 export const duelEventsOf=s=>missionOf(s)?.skirmish?[]:DUEL_EVENTS[s?.missionId]||[];
-const ready=(s,ev)=>{if((s.duelEvents||[]).includes(ev.key)||s.turn<(ev.from||1)||ev.phase&&s.missionState?.phase!==ev.phase)return null;const f=findUnit(s,ev.foe);if(!f||f.team!=='enemy'||!alive(f)||f.benched||f.withdrawing||f.withdrew)return null;
- for(const id of ev.heroes){const h=findUnit(s,id);if(h&&h.team==='ally'&&alive(h)&&!h.benched&&distance(h,f)===1)return h;}return null;};
+function duelCandidates(s,ev){
+ if((s.duelEvents||[]).includes(ev.key)||s.turn<(ev.from||1)||ev.phase&&s.missionState?.phase!==ev.phase)return [];
+ const foe=findUnit(s,ev.foe);
+ if(!foe||foe.team!=='enemy'||!alive(foe)||foe.withdrawing||foe.withdrew)return [];
+ return ev.heroes.map(id=>findUnit(s,id)).filter(h=>h&&h.team==='ally'&&alive(h));
+}
+export function fieldDuelHints(s){
+ if(s.screen!=='battle'||s.phase!=='player'||s.outcome||duelOpen(s))return [];
+ return duelEventsOf(s).flatMap(ev=>{
+  const heroes=duelCandidates(s,ev);
+  return heroes.length?[`${heroes.map(h=>h.name).join(' 또는 ')} ↔ ${findUnit(s,ev.foe).name}`]:[];
+ });
+}
 // The event that would fire now for this hero (or any hero), or null.
-export function pendingDuelEvent(s,heroId=null){if(s?.screen!=='battle'||s.phase!=='player'||duelOpen(s)||s.outcome)return null;
- for(const ev of duelEventsOf(s)){const h=ready(s,ev);if(h&&(!heroId||h.id===heroId))return {ev,hero:h};}return null;}
+export function pendingDuelEvent(s,heroId=null,destination=null){if(s?.screen!=='battle'||s.phase!=='player'||duelOpen(s)||s.outcome)return null;
+ for(const ev of duelEventsOf(s)){const f=findUnit(s,ev.foe);
+  const h=duelCandidates(s,ev).find(hero=>(!heroId||heroId===hero.id)&&distance(destination||hero,f)===1);
+  if(h)return {ev,hero:h};}return null;}
 // Fires the first ready event: the pair's words, then the arena. Returns the event key or null.
 export function checkDuelEvents(s,heroId=null){const p=pendingDuelEvent(s,heroId);if(!p)return null;const {ev,hero}=p;
  if(!startDuel(s,hero.id,ev.foe,ev.key))return null;s.duelEvents=[...(s.duelEvents||[]),ev.key];if(ev.flag&&s.missionState)s.missionState[ev.flag]=true;

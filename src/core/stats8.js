@@ -72,7 +72,8 @@ const authoredLevel=(s,m)=>m?.level||Math.max(1,s?.missionId||1);
 export function enemyLevel(s,u,m){const auth=u.base?.level??authoredLevel(s,m),avg=s.levelPlan?.avg??sortieAverage(s)??auth;
  const rank=u.team==='allied'?0:isBossRank(u)?3:u.elite?2:0,off=u.team==='allied'?0:(m?.levelOffset??0),pct=u.team==='allied'?0:(m?.levelPct??0),diff=u.team==='allied'?0:difficultyPush(s).levels;
  // the mission's offset is a share of the average (levelPct), so it weighs the same on a young legion and a seasoned one
- return Math.max(auth-2+diff,Math.round(avg*(1+pct))+rank+off+diff);}
+ const relief=u.team==='enemy'?(s.levelPlan?.trainingEdge||0):0;
+ return Math.max(auth-2+diff,Math.round(avg*(1+pct))+rank+off+diff-relief);}
 // Snapshot the authored numbers once, then (re)scale from them. Idempotent: always computed from u.base.
 export function scaleTroop(s,u,m){if(!u||!['enemy','allied'].includes(u.team)||u.noScale)return u;
  // a promotion or awakening trial is a set piece: its troops keep the authored numbers (only the attack tier is capped)
@@ -87,7 +88,9 @@ export function scaleTroop(s,u,m){if(!u||!['enemy','allied'].includes(u.team)||u
  // so a legion that has not promoted yet does not meet double strikes it cannot answer
  const lvTier=L>=16?3:L>=8?2:1,cap=Math.min(3,(s.levelPlan?.tier||3)+(isBossRank(u)||u.elite?1:0));u.troopTier=Math.min(lvTier,cap);return u;}
 // Called when the sortie is fixed (startBattle) and when units arrive later: every troop at the planned level.
-export function planLevels(s,m){const avg=sortieAverage(s),out=(s.units||[]).filter(u=>u.team==='ally'&&!u.benched&&u.hp>0);s.levelPlan={avg:avg??authoredLevel(s,m),difficulty:difficultyOf(s),tier:out.length?Math.round(out.reduce((a,u)=>a+tierOf(u),0)/out.length):1};for(const u of s.units||[])if(u.team==='enemy'||u.team==='allied')scaleTroop(s,u,m);return s.levelPlan;}
+export function sortiePlan(s,m){const avg=sortieAverage(s),out=(s.units||[]).filter(u=>u.team==='ally'&&!u.benched&&u.hp>0);const trainingEdge=m?.id>=1&&m.id<=30&&!m.skirmish?Math.min(2,Math.max(0,Math.floor(((avg??0)-authoredLevel(s,m)-2)/2))):0;
+ return {trainingEdge,avg:avg??authoredLevel(s,m),difficulty:difficultyOf(s),tier:out.length?Math.round(out.reduce((a,u)=>a+tierOf(u),0)/out.length):1};}
+export function planLevels(s,m){s.levelPlan=sortiePlan(s,m);for(const u of s.units||[])if(u.team==='enemy'||u.team==='allied')scaleTroop(s,u,m);return s.levelPlan;}
 // ---------- matchups (§3.3) ----------
 export function matchup8(u,t){const a=classKeyOf(u),b=classKeyOf(t);if(!a||!b)return 1;const m=MATCHUP8[a];if(!m)return 1;return m.up.includes(b)?MATCHUP_UP:m.down.includes(b)?MATCHUP_DOWN:1;}
 // The ratio formula (§3.4, IMPLEMENTATION_PLAN): P·P/(P+D). Doubling both doubles the damage.

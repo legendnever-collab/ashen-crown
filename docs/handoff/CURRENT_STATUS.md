@@ -1,5 +1,7 @@
 # Current Status
 
+v2.9.0 is based on the v2.8.0 terrain fix. [Play evidence and hardware coverage](../../releases/Ashen_Crown_v2.9.0_Test_Report.md).
+
 v2.8.0 is a play-review RC on feature/v2.7.1 (PR #47). See [the measured opening, campaign results and two operations](../../releases/Ashen_Crown_v2.8.0_Test_Report.md).
 
 Updated 2026-11-24 KST: **v2.7.1 「게시판 그림과 마무리」 release candidate** on feature/v2.7.1 (D-161): art pack M imported, 어려움 M06 ×1.7, the large towns' names, the archive list brought up to date. Merge only on the user's approval; after it the user reruns Actions → Archive old builds (v2.5.2–v2.7.0).

@@ -8,6 +8,17 @@ import {CLASS_ACTIONS} from '../data/classes.js';
 import {isTacticMode,isToolMode} from '../core/tactics.js';
 import {skillByMode} from '../data/skills.js';
 import {TOOLS} from '../data/frontier-data.js';
+import {missionOf} from '../data/missions.js';
+import {sortiePlan,enemyLevel} from '../core/stats8.js';
+import {summitBrief} from '../core/mission-rules-v071.js';
+export function deploymentBrief(s){
+ const m=missionOf(s),levelPlan=sortiePlan(s,m),planned={...s,levelPlan};
+ const levels=s.units.filter(u=>u.team==='enemy'&&alive(u)&&!(u.noScale&&u.level==null)).map(u=> /* v2.9.0 review: a level-less structure (M06's beacon) is not a foe of some level */
+  u.noScale||m.skirmish?.kind==='trial'?u.level||m.level||1:enemyLevel(planned,u,m));
+ const range=levels.length?` · 첫 배치 적 Lv ${Math.min(...levels)}–${Math.max(...levels)}`:'';
+ const edge=levelPlan.trainingEdge?` · 훈련 우위 ${levelPlan.trainingEdge}단계`:'';
+ return `출전 평균 Lv ${levelPlan.avg.toFixed(1)}${range}${edge}`;
+}
 export function initialMode(){return 'choose';}
 export function contextMessage(s,u,ui){
  if(ui.busy)return ui.pendingMove?'경로를 따라 이동 중 · 도착 후 확정하거나 취소하세요.':'전투 연출 진행 중 · 이동과 공격을 지켜보세요.';
@@ -32,7 +43,7 @@ export function renderDock(s,ui,esc,portrait,bar){
  const command=(action,label,extra='',disabled=false,id='',klass='')=>`<button data-do="${action}" ${id?`data-id="${id}"`:''} class="${klass} ${action==='mode'&&ui.mode===id?'active':''}" ${disabled?'disabled':''}>${label}${extra?`<small>${extra}</small>`:''}</button>`;
  let commands=deploy?command('warroom','← 회의','',false)+command('sortie-board','👥 출전 장수',`${s.units.filter(a=>a.team==='ally'&&!a.benched).length}/${deployLimit(s)}`,false)+command('preset','✦ 추천','',false,'recommended')+(commandsFor(s).length?command('aren-command',s.command?`군령 「${COMMANDS[s.command].ko}」`:'군령 없음',s.command?COMMANDS[s.command].effect:'아렌의 명령을 고릅니다',false,'',s.command?'active':''):'')+command('start-battle','⚔ 전투 시작','',false,'','primary'):
  command('mode','이동',`${effectiveStats(s,u).mov+(u.shadowBonus||0)} MOV`,!active||u.moved,'move')+command('mode','공격',`${u.range.join('–')}칸`,!active,'attack')+command('mode',u.skill,`${skillCost(u)} MP`,!active||u.mp<skillCost(u),'skill')+command('wait','대기','행동 종료',!active)+command('mode','주민 구출','인접 1칸',!active,'rescue')+command('undo','이동 취소','',!active||!s.undo[u.id])+command('item','회복약',`${s.potions}개 · +20 HP`,!active||!s.potions||u.hp===u.maxHP)+command('next','다음 장수','',ui.busy);
- let context=`<div class="dock-hint" role="status">${esc(contextMessage(s,u,ui))}</div>`;
+ let context=`<div class="dock-hint" role="status">${esc(contextMessage(s,u,ui))}${deploy?'<br>'+esc(deploymentBrief(s)):''}${deploy&&s.missionId===14&&summitBrief(s)?'<br>'+esc(summitBrief(s)):''}</div>`;
  if(ui.inspected){const t=findUnit(s,ui.inspected);if(t)context=`<div class="dock-hint">${esc(t.name)} · HP ${t.hp}/${t.maxHP} · ${ui.notice||'현재 공격 사거리 밖입니다. 이동 또는 다른 장수의 공격을 선택하세요.'} <button class="small" data-do="unit-info" data-id="${t.id}|ability">정보</button></div>`;}
  if(ui.preview&&isClassMode(ui.mode)){const f=forecastClass(s,u,ui.preview,ui.mode);context=`<div class="dock-hint">${esc(f.name)} · ${f.rows.map(r=>esc(r[0]+' '+r[1])).join(' · ')} · 한 번 더 누르면 실행</div>`;}
  else if(ui.preview){const t=findUnit(s,ui.preview),f=forecast(s,u,t,ui.mode);context=`<div class="dock-hint">${esc(t.name)} · ${f.heal!==undefined?`회복 +${f.heal} HP`:f.guard===true?'Guard · 첫 근접 공격 보호':f.rescue?'주민 안전 대피':`예상 피해 ${f.damage}${fireNote(s,f,t)?` (${fireNote(s,f,t)})`:''} / 명중 ${f.hit}% / 반격 ${f.counter}${ui.mode==='attack'&&f.double!==undefined?` / 연속 ${f.double}%`:''}${ui.mode==='attack'&&patternNote(u)?` · ${patternNote(u)}`:''}`} · 한 번 더 누르면 실행</div>`;}
