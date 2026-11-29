@@ -13,7 +13,7 @@ import {sortiePlan,enemyLevel} from '../core/stats8.js';
 import {summitBrief} from '../core/mission-rules-v071.js';
 export function deploymentBrief(s){
  const m=missionOf(s),levelPlan=sortiePlan(s,m),planned={...s,levelPlan};
- const levels=s.units.filter(u=>u.team==='enemy'&&alive(u)).map(u=>
+ const levels=s.units.filter(u=>u.team==='enemy'&&alive(u)&&!(u.noScale&&u.level==null)).map(u=> /* v2.9.0 review: a level-less structure (M06's beacon) is not a foe of some level */
   u.noScale||m.skirmish?.kind==='trial'?u.level||m.level||1:enemyLevel(planned,u,m));
  const range=levels.length?` · 첫 배치 적 Lv ${Math.min(...levels)}–${Math.max(...levels)}`:'';
  const edge=levelPlan.trainingEdge?` · 훈련 우위 ${levelPlan.trainingEdge}단계`:'';

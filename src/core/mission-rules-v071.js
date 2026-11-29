@@ -74,7 +74,7 @@ export function summitBrief(s){
  const route=s.screen==='battle'?s.missionState?.highland:s.campaign.flags?.mission_13_baldrick;
  if(route==='halted')return `고원에서 발드릭을 설득했다. 현재 신뢰로는 ${FACTIONS[betrayer({...s.campaign})].name}의 호위가 돌아선다.`;
  if(route==='broken')return '고원에서 사자 대형을 격파했다. 첫 습격대 증원이 2턴에서 3턴으로 늦어진다.';
- if(route==='held')return '고원의 야영지를 지켰다. 2턴에 생존한 지도자들이 HP를 4씩 회복한다.';
+ if(route==='held'){const t=missionOf(s).betrayTurn;return `고원의 야영지를 지켰다. 배신 뒤 세 턴(${t+1}–${t+3}턴) 동안 생존한 지도자들이 턴 시작에 HP를 4씩 회복한다.`;}
  return '';
 }
 export const M14={
@@ -88,12 +88,15 @@ export const M14={
  clearLabel:'세 지도자 호위',
  validState(m){return !!m&&typeof m==='object'&&Array.isArray(m.waves)&&m.waves.every(n=>Number.isInteger(n)&&n>0)&&(m.betrayer===null||!!FACTIONS[m.betrayer])&&Array.isArray(m.arrived)&&m.arrived.every(id=>Object.values(LEADERS).includes(id));},
  status(s){const m=missionOf(s),st=s.missionState,b=st.betrayer;const row=id=>{const l=findUnit(s,id);return `${l.name.split(' · ')[0]} ${l.faction===b?'이탈':l.rescued?'도착':l.hp<=0?'쓰러짐':`HP ${Math.round(100*l.hp/l.maxHP)}%`}`;};
-  return `${s.turn<=3&&summitBrief(s)?summitBrief(s)+' · ':''}${Object.values(LEADERS).map(row).join(' · ')}${b?'':` · 배신 TURN ${m.betrayTurn}`} · ${Math.max(0,m.turnLimit+1-s.turn)}턴 남음`;},
+  return `${s.turn<=(st.highland==='held'?m.betrayTurn+3:3)&&summitBrief(s)?summitBrief(s)+' · ':''}${Object.values(LEADERS).map(row).join(' · ')}${b?'':` · 배신 TURN ${m.betrayTurn}`} · ${Math.max(0,m.turnLimit+1-s.turn)}턴 남음`;},
  optional(s){const f=s.campaign.flags;return `배신한 깃발: ${FACTIONS[f.mission_14_betrayer||s.missionState?.betrayer]?.name||'—'} · 출구 도착 ${f.mission_14_arrived??arrived14(s)}/2`;},
  onTurnStart(s){const m=missionOf(s),st=s.missionState;
-  if(s.turn===2&&st.highland==='held'&&!st.waves.includes(2)){
-   for(const leader of leaders14(s).filter(alive))leader.hp=Math.min(leader.maxHP,leader.hp+4);
-   s.log.push('야영지의 구호대가 지도자들을 치료했다.');
+  // v2.9.0 review: the camp's medics come when the wounds do — after the betrayal (the RC healed on TURN 2, when the
+  // leaders had not been touched yet in any test run, so the reward restored nothing)
+  if(st.highland==='held'&&s.turn>m.betrayTurn&&s.turn<=m.betrayTurn+3&&!(st.relief||[]).includes(s.turn)){
+   st.relief=[...(st.relief||[]),s.turn];let total=0;
+   for(const leader of leaders14(s).filter(alive)){const before=leader.hp;leader.hp=Math.min(leader.maxHP,leader.hp+4);total+=leader.hp-before;}
+   s.log.push(total?`야영지의 구호대가 지도자들을 치료했다 (HP +${total}).`:'야영지의 구호대가 대기했다 — 다친 지도자가 없다.');
   }
   act2Waves(s,st.highland==='broken'?1:0);if(s.turn===m.betrayTurn)turnCoat(s);},
  beforeEnemyPhase(){},

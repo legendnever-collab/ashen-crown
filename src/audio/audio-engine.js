@@ -22,6 +22,8 @@ export class AudioEngine{
   if(!this.player){
    this.player=new Audio();
    this.player.loop=true;
+   // v2.9.0 review: iOS keeps a media element's volume at 1 (the side buttons set it), so the BGM slider only stops it at 0
+   this.player.volume=.5;this.fixedVolume=this.player.volume!==.5;
    this.player.addEventListener('playing',()=>{this.status='내장 연주 재생 중';});
    this.player.addEventListener('error',()=>{this.status='내장 연주를 열 수 없습니다';});
   }
@@ -34,6 +36,8 @@ export class AudioEngine{
   if(this.prefs.muted||this.prefs.paused||!this.prefs.music){
    player.pause();
    this.status='음악 정지';
+  }else if(this.hidden){
+   player.pause(); // v2.9.0 review: the page went to the background — the music waits for the player to come back
   }else if(player.paused){
    player.play().catch(error=>{if(error.name!=='AbortError'&&player.paused)this.status='화면을 눌러 재생';});
   }
@@ -44,11 +48,16 @@ export class AudioEngine{
    return;
   }
   this.autoRecording=true;
+  if(this.prefs.recording===false)this.status='합성 연주를 열 수 없어 내장 연주로 재생합니다';
   this.updateGains();
   this.playRecording();
  }
+ // v2.9.0 review: the page hidden (app switched, screen off) or shown again
+ visibility(hidden){this.hidden=!!hidden;if(hidden)this.player?.pause();else if(this.unlocked)this.activate();}
  async activate(){
   this.unlocked=true;
+  // iOS 17+: let the effects (Web Audio) sound with the ring switch on silent, as the native music does
+  try{const session=globalThis.navigator?.audioSession;if(session&&session.type!=='playback')session.type='playback';}catch{}
   if(this.compatible())this.playRecording();
   try{
    if(!this.ctx||this.ctx.state==='closed'){

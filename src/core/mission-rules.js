@@ -230,7 +230,10 @@ const M6={
    M6.phaseCheck(s);return true;}
   if(t.kind==='lever'){t.rescued=true;s.missionState.lever=true;const gate=findUnit(s,'sidegate');if(gate)gate.rescued=true;if(u.id==='kai')remember(s,'m6_kai_lever');s.feedback.push({type:'rescue',id:t.id,text:'OPEN'});s.log.push('측면 관문이 열렸습니다. 피난민은 호위가 없어도 매 턴 1칸씩 우회로로 이동합니다.');enqueueStory(s,'6:lever');return true;}
   return false;},
- afterDamage(s,v){if(v.id==='beacon'&&!alive(v)&&!s.missionState.beacon){s.missionState.beacon=true;enqueueStory(s,'6:beacon');s.log.push('감시탑 봉화가 꺼졌습니다. 3단계 관문 수비대 증원이 취소됩니다.');}},
+ afterDamage(s,v){if(v.id==='beacon'&&!alive(v)&&!s.missionState.beacon){s.missionState.beacon=true;enqueueStory(s,'6:beacon');
+  // v2.9.0 review: after the seals are open (3단계) the garrison is already on the field — the log no longer says it was called off
+  const late=missionOf(s).waves.some((w,i)=>w.unlessBeacon&&s.missionState.waves.includes(i+1));
+  s.log.push(late?'감시탑 봉화가 꺼졌습니다. 관문 수비대는 이미 도착해 있어 이번 증원은 막지 못했습니다.':'감시탑 봉화가 꺼졌습니다. 3단계 관문 수비대 증원이 취소됩니다.');}},
  onAction(s,u,mode,t){if(s.practice)return;if(u.id==='sain'&&mode==='skill'&&t?.team==='civilian')remember(s,'m6_sain_refugee');if(u.id==='elina'&&t?.id==='beacon'&&!alive(t))remember(s,'m6_elina_beacon');M6.phaseCheck(s);},
  onTurnStart(s){escortRefugees(s);M6.phaseCheck(s);},
  beforeEnemyPhase(){},

@@ -13,25 +13,25 @@ function hdBlit(c,src,wx,wy){const up=src instanceof HTMLImageElement?src:hdUp(s
 
 // ---------- terrain ----------
 const hdGroundCache=new Map();
-// Draw M01 source images straight onto the visible canvas. Android can silently
-// drop an intermediate pixel upload while still displaying portraits and the minimap.
-function openingGround(map){
- const load=(url,width,height)=>{const img=new Image(width,height);img.src=url;return img;};
- const art=ASHEN_OPENING_ART,sprites=new Map(),ground=load(art.ground,map[0].length*HD_TILE,map.length*HD_TILE);
- for(const [key,s] of Object.entries(art.sprites))sprites.set(key,load(s.url,s.width,s.height));
- const fallback=new Map();
- function raster(key,paint){
-  const img=sprites.get(key);
-  if(img?.naturalWidth&&img.complete)return img;
-  if(!fallback.has(key))fallback.set(key,paint().canvas());
-  return fallback.get(key);
- }
- return {ground,map,raster,objects:art.objects,width:map[0].length,height:map.length};
+// Draw the battle's source images straight onto the visible canvas. Android can silently drop an intermediate pixel
+// upload while still displaying portraits and the minimap (v2.8.0 RC2 for M01; v2.9.0 every mission, sprites shared).
+const bakedSprites=new Map();
+const loadImage=(url,width,height)=>{const img=new Image(width,height);img.src=url;return img;};
+function bakedRaster(key,paint){
+ const art=ASHEN_BATTLE_ART.sprites[key];
+ if(art&&!bakedSprites.has(key))bakedSprites.set(key,{img:loadImage(art.url,art.width,art.height)});
+ const entry=bakedSprites.get(key)||(bakedSprites.set(key,{}),bakedSprites.get(key));
+ if(entry.img?.naturalWidth&&entry.img.complete)return entry.img;
+ return entry.canvas??=paint().canvas(); // until the image is decoded (or for a sprite the build did not bake)
+}
+function bakedGround(key,map){
+ const art=ASHEN_BATTLE_ART.maps[key];
+ return {ground:loadImage(art.ground,map[0].length*HD_TILE,map.length*HD_TILE),map,raster:bakedRaster,objects:art.objects,width:map[0].length,height:map.length};
 }
 // bake(o) → true draws that decor into the ground once (static scenery no actor can stand behind)
 export function hdGround(key,map,theme='',bake=null){if(hdGroundCache.has(key))return hdGroundCache.get(key);
- if(key==='m1'&&typeof ASHEN_OPENING_ART!=='undefined'){
-  const ground=openingGround(map);hdGroundCache.set(key,ground);return ground;
+ if(typeof ASHEN_BATTLE_ART!=='undefined'&&ASHEN_BATTLE_ART.maps[key]){
+  const ground=bakedGround(key,map);hdGroundCache.set(key,ground);return ground;
  }
  const {pix,objects}=paintGround(map,{theme}),base=pix.canvas(),kept=[];if(bake){const g=base.getContext('2d');g.imageSmoothingEnabled=false;const baked=objects.filter(o=>bake(o)).sort((a,b)=>(a.key??a.y)-(b.key??b.y));for(const o of baked)drawHDObjectRaw(g,o);for(const o of objects)if(!baked.includes(o))kept.push(o);}else kept.push(...objects);const g={canvas:hdUp(base),objects:kept,width:map[0].length,height:map.length};hdGroundCache.set(key,g);if(hdGroundCache.size>6)hdGroundCache.delete(hdGroundCache.keys().next().value);return g;}
 // same decor drawn at native hd-art scale (for baking)
@@ -57,10 +57,10 @@ export function drawHDObject(c,o,time=0,raster){const K=HD_K;
  if(o.kind==='tree'){const size=Math.round(o.size*20)/20,s=treeSprite(o.seed%9,size,raster);shadowAt(c,o.x*K,(o.y-2)*K,11*size*K,3.5*size*K);hdBlit(c,s,(o.x-20)*K,(o.y-s.height+3)*K);}
  if(o.kind==='bush'){shadowAt(c,o.x*K,o.y*K,9*K,3*K);hdBlit(c,bushSprite(o.seed%5,raster),(o.x-12)*K,(o.y-14)*K);}
  if(o.kind==='ruin')hdBlit(c,ruinSprite(o.seed%4,raster),o.x*K,(o.y-40)*K);
- if(o.kind==='crag'){shadowAt(c,(o.x+24)*K,(o.y-3)*K,20*K,5*K);hdBlit(c,cragSprite(o.seed%3),o.x*K,(o.y-56)*K);}
- if(o.kind==='bridge')hdBlit(c,bridgeSprite(o.map,o.tx,o.ty),o.x*K,o.y*K);
- if(o.kind==='well')hdBlit(c,wellSprite(),o.x*K,(o.y-48)*K);
- if(o.kind==='outpost'){shadowAt(c,(o.x+24)*K,(o.y-4)*K,20*K,5*K);hdBlit(c,outpostSprite(),o.x*K,(o.y-56)*K);}
+ if(o.kind==='crag'){shadowAt(c,(o.x+24)*K,(o.y-3)*K,20*K,5*K);hdBlit(c,cragSprite(o.seed%3,raster),o.x*K,(o.y-56)*K);}
+ if(o.kind==='bridge')hdBlit(c,bridgeSprite(o.map,o.tx,o.ty,raster),o.x*K,o.y*K);
+ if(o.kind==='well')hdBlit(c,wellSprite(raster),o.x*K,(o.y-48)*K);
+ if(o.kind==='outpost'){shadowAt(c,(o.x+24)*K,(o.y-4)*K,20*K,5*K);hdBlit(c,outpostSprite(raster),o.x*K,(o.y-56)*K);}
  if(o.kind==='house'){const s=houseSprite(o.seed%6,o.w||1,o.h||1,o.state||'intact',raster);c.fillStyle='rgba(20,24,30,.28)';c.fillRect((o.x+6)*K,(o.y-4)*K,(s.width-4)*K,6*K);hdBlit(c,s,o.x*K,(o.y-s.height+2)*K);if(o.state==='burning')hdHouseFire(c,o.x*K,(o.y-s.height+2)*K,s.width*K,(o.w||1),time);}
 }
 export function hdHouseFire(c,x,y,w,tiles,time){for(let i=0;i<tiles*2;i++){const fx=x+16+i*(w-28)/Math.max(1,tiles*2-1),fy=y+22+(i%2)*10;for(let k=0;k<5;k++){const ph=time/120+k*1.7+i,h=(13+8*Math.sin(ph)),wd=5;c.fillStyle=k%2?'#ffcf6a':'#f07a32';c.fillRect(Math.round(fx-10+k*5),Math.round(fy-h),wd,Math.round(h));}c.fillStyle='#fff2b0';c.fillRect(Math.round(fx-2),Math.round(fy-10),5,6);}

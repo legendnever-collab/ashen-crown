@@ -57,7 +57,7 @@ try{
  await p.locator('#audio-muted').tap();assert.ok(await peak()>.01);
  await tap('close-modal');await tap('menu');await p.locator('#modal-root [data-do="inventory"]').tap();
  await p.locator('[data-do="gear-compare"]').first().tap();
- assert.match(await p.locator('#modal-root').innerText(),/기본 공격 1회 명중 시/);
+ assert.match(await p.locator('#modal-root').innerText(),/기본 공격 한 타 명중 시/);
  await tap('close-modal');await tap('warroom');await drainStory(p);await tap('deploy');await drainStory(p);
  assert.ok((await p.locator('.dock-context').innerText()).includes('출전 평균 Lv'));
  await p.evaluate(()=>{window.departureRecording=probe.el.currentSrc;});

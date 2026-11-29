@@ -58,7 +58,7 @@ jobs:
           - suite_group: exploration
             suites: journey quality migration-v031 migration-v032 frontier renaissance performance
           - suite_group: tactical
-            suites: e2e mobile tactical http post-move restart audio-mute v280 v290
+            suites: e2e mobile tactical http post-move restart audio-mute v280 v290 v290-audio v290-terrain
           - suite_group: campaign
             suites: campaign economy-balance migration-v02
           - suite_group: act1
